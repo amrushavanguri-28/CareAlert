@@ -1,0 +1,1422 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareAlert</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#1a7cfa;--primary-dark:#1562d4;--primary-light:#e8f1ff;
+  --success:#16a34a;--success-light:#dcfce7;
+  --danger:#dc2626;--danger-light:#fee2e2;
+  --warning:#d97706;--warning-light:#fef3c7;
+  --purple:#7c3aed;--purple-light:#ede9fe;
+  --teal:#0891b2;--teal-light:#cffafe;
+  --bg:#f0f4ff;--surface:#fff;--surface2:#f8faff;
+  --text:#1e293b;--text2:#64748b;--text3:#94a3b8;
+  --border:#e2e8f0;--border2:#cbd5e1;
+  --radius:16px;--radius-sm:10px;--radius-xs:6px;
+  --shadow:0 2px 16px rgba(26,124,250,0.08);
+  --shadow-lg:0 8px 32px rgba(26,124,250,0.15);
+  font-family:'Nunito',sans-serif;
+}
+.dark{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#162032;
+  --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
+  --border:#334155;--border2:#475569;
+  --primary-light:#1e3a5f;--success-light:#14532d;
+  --danger-light:#450a0a;--warning-light:#431407;
+  --purple-light:#2e1065;--teal-light:#083344;
+}
+body{background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5;transition:background 0.3s,color 0.3s}
+h1,h2,h3,h4{font-family:'Poppins',sans-serif;line-height:1.2}
+button{cursor:pointer;font-family:'Nunito',sans-serif}
+input,select{font-family:'Nunito',sans-serif}
+
+/* EMERGENCY OVERLAY */
+#emergency-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#dc2626;align-items:center;justify-content:center;flex-direction:column;animation:emergencyFlash 0.5s ease infinite}
+#emergency-overlay.active{display:flex}
+@keyframes emergencyFlash{0%,100%{background:#dc2626}50%{background:#991b1b}}
+.emergency-popup{background:#fff;border-radius:24px;padding:40px 48px;text-align:center;max-width:460px;width:90%;box-shadow:0 0 80px rgba(0,0,0,0.5)}
+.emergency-popup h2{font-size:28px;color:#dc2626;margin:12px 0 8px}
+.emergency-popup p{color:#374151;margin-bottom:24px;font-size:16px}
+.emergency-pulse{width:80px;height:80px;background:#dc2626;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto;animation:pulse 0.8s ease infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(220,38,38,0.4)}50%{transform:scale(1.1);box-shadow:0 0 0 20px rgba(220,38,38,0)}}
+.btn-dismiss{background:#dc2626;color:#fff;border:none;padding:14px 32px;border-radius:12px;font-size:16px;font-weight:700;margin-top:8px}
+.btn-dismiss:hover{background:#b91c1c}
+
+/* TOAST */
+#toast-container{position:fixed;top:20px;right:20px;z-index:9998;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{background:#1e293b;color:#f1f5f9;padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px;pointer-events:all;animation:toastIn 0.3s ease;min-width:260px;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.2)}
+.toast.success{background:#16a34a}
+.toast.danger{background:#dc2626}
+.toast.warning{background:#d97706}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:none;opacity:1}}
+
+/* LAYOUT */
+#app{display:flex;flex-direction:column;min-height:100vh}
+.top-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-brand-icon{width:40px;height:40px;background:linear-gradient(135deg,#1a7cfa,#7c3aed);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.nav-brand h1{font-size:20px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.nav-brand span{font-size:11px;color:var(--text2);font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.nav-actions{display:flex;align-items:center;gap:10px}
+.nav-pill{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;transition:all 0.2s}
+.nav-pill:hover,.nav-pill.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.nav-icon-btn{width:38px;height:38px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:all 0.2s;color:var(--text)}
+.nav-icon-btn:hover{background:var(--primary-light);border-color:var(--primary)}
+
+/* PANELS */
+.panel{display:none;flex:1;padding:24px;max-width:1200px;margin:0 auto;width:100%}
+.panel.active{display:block}
+
+/* AUTH SCREEN */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 50%,#0f172a 100%);padding:20px}
+.auth-card{background:#fff;border-radius:24px;padding:40px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo .logo-icon{width:72px;height:72px;background:linear-gradient(135deg,#1a7cfa,#7c3aed);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px}
+.auth-logo h2{font-size:26px;font-weight:800;color:#1e293b}
+.auth-logo p{color:#64748b;font-size:14px;margin-top:4px}
+.auth-tabs{display:flex;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;text-align:center;border-radius:7px;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;color:#64748b}
+.auth-tab.active{background:#fff;color:#1a7cfa;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+.auth-field{margin-bottom:16px}
+.auth-field label{display:block;font-size:13px;font-weight:700;color:#475569;margin-bottom:6px}
+.auth-field input,.auth-field select{width:100%;padding:12px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:15px;transition:border 0.2s;outline:none;background:#fff;color:#1e293b}
+.auth-field input:focus,.auth-field select:focus{border-color:#1a7cfa}
+.btn-auth{width:100%;padding:14px;background:linear-gradient(135deg,#1a7cfa,#7c3aed);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:800;transition:opacity 0.2s}
+.btn-auth:hover{opacity:0.9}
+.role-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.role-card{border:2px solid #e2e8f0;border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all 0.2s;background:#f8faff}
+.role-card.selected{border-color:#1a7cfa;background:#eff6ff}
+.role-card .ri{font-size:22px;display:block;margin-bottom:4px}
+.role-card span{font-size:12px;font-weight:700;color:#475569}
+.role-card.selected span{color:#1a7cfa}
+
+/* PATIENT PANEL */
+.patient-header{background:linear-gradient(135deg,#1a7cfa 0%,#7c3aed 100%);border-radius:var(--radius);padding:24px;color:#fff;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+.patient-info h2{font-size:22px;font-weight:800}
+.patient-info p{opacity:0.85;font-size:14px;margin-top:2px}
+.patient-badge{background:rgba(255,255,255,0.2);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;backdrop-filter:blur(8px)}
+.request-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:600px){.request-grid{grid-template-columns:repeat(2,1fr)}}
+.req-btn{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:all 0.25s;position:relative;overflow:hidden}
+.req-btn:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.req-btn.pressed{transform:scale(0.95)}
+.req-btn .emoji{font-size:36px;line-height:1}
+.req-btn .label{font-size:13px;font-weight:800;color:var(--text);text-align:center;line-height:1.3}
+.req-btn .sub{font-size:11px;color:var(--text2);margin-top:2px;font-weight:600}
+.req-btn.priority-high{border-color:#dc2626}
+.req-btn.priority-high:hover{background:#fff1f1}
+.req-btn.water{border-color:#3b82f6}
+.req-btn.water:hover{background:#eff6ff}
+.req-btn.food{border-color:#f59e0b}
+.req-btn.food:hover{background:#fffbeb}
+.req-btn.medicine{border-color:#8b5cf6}
+.req-btn.medicine:hover{background:#f5f3ff}
+.req-btn.washroom{border-color:#06b6d4}
+.req-btn.washroom:hover{background:#ecfeff}
+.req-btn.sleep{border-color:#6366f1}
+.req-btn.sleep:hover{background:#eef2ff}
+.req-btn.family{border-color:#ec4899}
+.req-btn.family:hover{background:#fdf2f8}
+.req-btn.assist{border-color:#f97316}
+.req-btn.assist:hover{background:#fff7ed}
+.req-btn-ripple{position:absolute;width:60px;height:60px;background:rgba(255,255,255,0.4);border-radius:50%;transform:scale(0);animation:ripple 0.5s ease-out forwards;pointer-events:none}
+@keyframes ripple{to{transform:scale(6);opacity:0}}
+.success-check{display:flex;flex-direction:column;align-items:center;gap:6px}
+.check-anim{width:48px;height:48px;background:var(--success);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;animation:checkPop 0.4s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes checkPop{from{transform:scale(0)}to{transform:scale(1)}}
+.emergency-btn-main{width:100%;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:none;border-radius:var(--radius);padding:20px;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 20px rgba(220,38,38,0.4);letter-spacing:0.5px}
+.emergency-btn-main:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(220,38,38,0.5)}
+.active-requests-strip{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:20px}
+.active-requests-strip h3{font-size:14px;font-weight:800;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.5px}
+.req-chip{display:inline-flex;align-items:center;gap:6px;background:var(--warning-light);color:var(--warning);border:1px solid rgba(217,119,6,0.3);border-radius:20px;padding:4px 12px;font-size:13px;font-weight:700;margin:3px}
+.req-chip.pending{background:var(--warning-light);color:var(--warning);border-color:rgba(217,119,6,0.3)}
+.req-chip.accepted{background:var(--primary-light);color:var(--primary);border-color:rgba(26,124,250,0.3)}
+.req-chip.completed{background:var(--success-light);color:var(--success);border-color:rgba(22,163,74,0.3)}
+.lang-toggle{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px}
+.lang-btn{padding:4px 10px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2);transition:all 0.2s;border:none;background:transparent}
+.lang-btn.active{background:var(--primary);color:#fff}
+
+/* CARETAKER PANEL */
+.ct-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:700px){.ct-stats{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:6px}
+.stat-card .s-num{font-size:28px;font-weight:900;font-family:'Poppins',sans-serif}
+.stat-card .s-label{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+.stat-card .s-icon{font-size:24px;margin-bottom:4px}
+.stat-card.danger .s-num{color:var(--danger)}
+.stat-card.warning .s-num{color:var(--warning)}
+.stat-card.success .s-num{color:var(--success)}
+.stat-card.primary .s-num{color:var(--primary)}
+.section-title{font-size:16px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title .badge{background:var(--danger);color:#fff;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:700}
+.request-table{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.rt-header{display:grid;grid-template-columns:180px 130px 110px 100px 1fr;padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;gap:12px}
+@media(max-width:750px){.rt-header{display:none}}
+.rt-row{display:grid;grid-template-columns:180px 130px 110px 100px 1fr;padding:14px 16px;border-bottom:1px solid var(--border);align-items:center;gap:12px;transition:background 0.15s;font-size:14px}
+.rt-row:last-child{border-bottom:none}
+.rt-row:hover{background:var(--surface2)}
+.rt-row.emergency-row{background:#fff5f5;border-left:4px solid var(--danger)}
+.dark .rt-row.emergency-row{background:#450a0a}
+@media(max-width:750px){.rt-row{grid-template-columns:1fr;gap:6px;padding:14px 16px}}
+.patient-cell{display:flex;align-items:center;gap:8px}
+.patient-avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1a7cfa,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800;flex-shrink:0}
+.patient-avatar.danger{background:linear-gradient(135deg,#dc2626,#991b1b)}
+.patient-name{font-weight:700;color:var(--text);font-size:14px}
+.patient-room{font-size:12px;color:var(--text2)}
+.request-type{display:flex;align-items:center;gap:6px;font-weight:700}
+.priority-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px}
+.priority-badge.critical{background:var(--danger-light);color:var(--danger)}
+.priority-badge.high{background:var(--warning-light);color:var(--warning)}
+.priority-badge.medium{background:var(--primary-light);color:var(--primary)}
+.priority-badge.low{background:var(--success-light);color:var(--success)}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;text-transform:uppercase}
+.status-badge.pending{background:var(--warning-light);color:var(--warning)}
+.status-badge.accepted{background:var(--primary-light);color:var(--primary)}
+.status-badge.completed{background:var(--success-light);color:var(--success)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.action-btns{display:flex;gap:8px}
+.btn-action{border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s}
+.btn-accept{background:var(--primary-light);color:var(--primary)}
+.btn-accept:hover{background:var(--primary);color:#fff}
+.btn-complete{background:var(--success-light);color:var(--success)}
+.btn-complete:hover{background:var(--success);color:#fff}
+.notification-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:24px;max-height:200px;overflow-y:auto}
+.notif-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.notif-item:last-child{border-bottom:none}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);margin-top:5px;flex-shrink:0}
+.notif-dot.danger{background:var(--danger)}
+.notif-text{font-size:13px;color:var(--text);line-height:1.4}
+.notif-time{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* ADMIN PANEL */
+.admin-tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.admin-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;background:var(--surface);border:1px solid var(--border);color:var(--text2)}
+.admin-tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.table-container{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.data-table{width:100%;border-collapse:collapse;font-size:14px}
+.data-table th{background:var(--surface2);padding:12px 16px;text-align:left;font-size:12px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)}
+.data-table td{padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:var(--surface2)}
+.btn-sm{padding:5px 12px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s}
+.btn-edit{background:var(--primary-light);color:var(--primary)}
+.btn-edit:hover{background:var(--primary);color:#fff}
+.btn-delete{background:var(--danger-light);color:var(--danger)}
+.btn-delete:hover{background:var(--danger);color:#fff}
+.btn-primary{background:var(--primary);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;transition:opacity 0.2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary:hover{opacity:0.9}
+.analytics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:600px){.analytics-grid{grid-template-columns:1fr}}
+.analytics-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.analytics-card h4{font-size:14px;font-weight:700;color:var(--text2);margin-bottom:16px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:13px;color:var(--text);min-width:100px}
+.bar-track{flex:1;background:var(--surface2);border-radius:4px;height:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.bar-count{font-size:12px;font-weight:700;color:var(--text2);min-width:24px;text-align:right}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);padding:28px;width:100%;max-width:480px;box-shadow:var(--shadow-lg)}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:20px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-size:13px;font-weight:700;color:var(--text2);margin-bottom:5px}
+.form-row input,.form-row select{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;background:var(--surface);color:var(--text);transition:border 0.2s}
+.form-row input:focus,.form-row select:focus{border-color:var(--primary)}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.btn-cancel{background:var(--surface2);color:var(--text2);border:1px solid var(--border);border-radius:8px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer}
+
+/* SEARCH */
+.search-filter{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.search-input{flex:1;min-width:200px;padding:10px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;outline:none;background:var(--surface);color:var(--text);transition:border 0.2s}
+.search-input:focus{border-color:var(--primary)}
+.filter-select{padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:13px;font-weight:600;background:var(--surface);color:var(--text);outline:none;cursor:pointer}
+
+/* VOICE */
+.voice-btn{background:var(--purple-light);border:1.5px solid rgba(124,58,237,0.3);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:700;color:var(--purple);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.2s}
+.voice-btn.listening{background:var(--purple);color:#fff;animation:voicePulse 1s ease infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,0.4)}50%{box-shadow:0 0 0 12px rgba(124,58,237,0)}}
+.camera-placeholder{background:var(--surface2);border:2px dashed var(--border2);border-radius:var(--radius);padding:40px;text-align:center;margin-bottom:24px}
+.ai-section{background:linear-gradient(135deg,var(--purple-light),var(--primary-light));border:1px solid rgba(124,58,237,0.2);border-radius:var(--radius);padding:20px;margin-bottom:24px}
+.ai-section h3{font-size:15px;font-weight:800;color:var(--purple);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ai-tip{display:flex;gap:10px;padding:8px 12px;background:rgba(255,255,255,0.6);border-radius:8px;margin-bottom:8px;font-size:13px;color:var(--text)}
+.dark .ai-tip{background:rgba(0,0,0,0.2)}
+.live-indicator{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--success)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:livePulse 1.5s ease infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.empty-state{text-align:center;padding:40px;color:var(--text2)}
+.empty-state .emoji{font-size:48px;display:block;margin-bottom:12px}
+.empty-state p{font-size:15px;font-weight:600}
+.ct-controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🏥</div>
+      <h2>CareAlert</h2>
+      <p>Smart Care Assistance System</p>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+    </div>
+    <div id="auth-login">
+      <div class="auth-field">
+        <label>Email Address</label>
+        <input type="email" id="login-email" placeholder="your@email.com">
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••">
+      </div>
+      <div id="login-error" style="display:none;background:#fee2e2;color:#dc2626;font-size:13px;font-weight:700;padding:10px 12px;border-radius:8px;margin-bottom:14px"></div>
+      <button class="btn-auth" onclick="doLogin()">Login to CareAlert</button>
+    </div>
+    <div id="auth-register" style="display:none">
+      <div class="auth-field"><label>Full Name</label><input type="text" id="reg-name" placeholder="Your full name"></div>
+      <div class="auth-field"><label>Email</label><input type="email" id="reg-email" placeholder="your@email.com"></div>
+      <div class="auth-field"><label>Role</label>
+        <select id="reg-role" onchange="onRegRoleChange(this.value)"><option value="patient">Patient</option><option value="caretaker">Caretaker</option><option value="admin">Admin</option></select>
+      </div>
+      <!-- Patient-specific fields -->
+      <div id="reg-patient-fields">
+        <div class="auth-field"><label>Room Number</label><input type="text" id="reg-room" placeholder="e.g. 101A"></div>
+        <div class="auth-field"><label>Age</label><input type="number" id="reg-age" placeholder="Age" min="1" max="120"></div>
+        <div class="auth-field"><label>Condition</label>
+          <select id="reg-condition"><option>Elderly Care</option><option>Stroke Recovery</option><option>Paralysis</option><option>Post-Surgery</option><option>Disability</option><option>Home Care</option><option>General Care</option></select>
+        </div>
+        <div class="auth-field"><label>Assigned Caretaker (optional)</label><input type="text" id="reg-caretaker-assign" placeholder="Caretaker name, if known"></div>
+      </div>
+      <!-- Caretaker-specific fields -->
+      <div id="reg-caretaker-fields" style="display:none">
+        <div class="auth-field"><label>Shift</label>
+          <select id="reg-shift"><option value="Morning (6am-2pm)">Morning (6am–2pm)</option><option value="Evening (2pm-10pm)">Evening (2pm–10pm)</option><option value="Night (10pm-6am)">Night (10pm–6am)</option></select>
+        </div>
+      </div>
+      <div class="auth-field"><label>Password</label><input type="password" id="reg-password" placeholder="••••••••"></div>
+      <div class="auth-field"><label>Confirm Password</label><input type="password" id="reg-confirm" placeholder="••••••••"></div>
+      <div id="reg-error" style="display:none;background:#fee2e2;color:#dc2626;font-size:13px;font-weight:700;padding:10px 12px;border-radius:8px;margin-bottom:14px"></div>
+      <button class="btn-auth" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMERGENCY OVERLAY -->
+<div id="emergency-overlay">
+  <div class="emergency-popup">
+    <div class="emergency-pulse">🚨</div>
+    <h2>EMERGENCY ALERT!</h2>
+    <p id="emergency-patient-name">Patient needs immediate assistance!</p>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:20px" id="emergency-time"></p>
+    <button class="btn-dismiss" onclick="dismissEmergency()">✓ Alert Acknowledged</button>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="nav-brand-icon">🏥</div>
+      <div>
+        <h1>CareAlert</h1>
+        <span id="nav-role-label">Patient Portal</span>
+      </div>
+    </div>
+    <div class="nav-actions" id="nav-panel-btns">
+      <!-- dynamic -->
+    </div>
+    <div class="nav-actions">
+      <div class="live-indicator"><div class="live-dot"></div>Live</div>
+      <div id="nav-user-name" style="font-size:13px;font-weight:700;color:var(--text2);padding:0 6px;display:none"></div>
+      <div class="nav-icon-btn" onclick="toggleDark()" title="Toggle dark mode">🌙</div>
+      <div class="nav-icon-btn" onclick="logout()" title="Logout" style="font-size:14px">🚪</div>
+    </div>
+  </nav>
+
+  <!-- PATIENT PANEL -->
+  <div class="panel active" id="panel-patient">
+    <div class="patient-header">
+      <div class="patient-info">
+        <h2 id="ph-name">👤 Patient Name</h2>
+        <p id="ph-details">Room 101 • Age 68</p>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+        <div class="patient-badge" id="ph-time">--:--</div>
+        <div class="lang-toggle">
+          <button class="lang-btn active" onclick="setLang('en',this)">EN</button>
+          <button class="lang-btn" onclick="setLang('te',this)">తె</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="active-reqs-strip" style="display:none" class="active-requests-strip">
+      <h3 id="strip-title">My Active Requests</h3>
+      <div id="strip-chips"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+      <button class="voice-btn" id="voice-btn" onclick="toggleVoice()">🎙️ <span id="voice-label">Voice Command</span></button>
+      <div style="font-size:12px;color:var(--text2);font-style:italic" id="voice-hint">Say: "water", "medicine", "emergency"</div>
+    </div>
+
+    <div class="request-grid" id="req-grid">
+      <!-- buttons injected by JS -->
+    </div>
+
+    <button class="emergency-btn-main" onclick="sendRequest('emergency')">
+      🚨 <span id="emerg-label">EMERGENCY — PRESS FOR IMMEDIATE HELP</span>
+    </button>
+
+    <div class="ai-section" style="margin-top:20px">
+      <h3>🤖 AI Health Suggestions</h3>
+      <div class="ai-tip">💧 You haven't requested water in 4 hours — consider staying hydrated.</div>
+      <div class="ai-tip">💊 Medicine time reminder: Next dose scheduled at 2:00 PM.</div>
+      <div class="ai-tip">🏃 Light movement recommended: You've been resting for 3+ hours.</div>
+    </div>
+  </div>
+
+  <!-- CARETAKER PANEL -->
+  <div class="panel" id="panel-caretaker">
+    <div class="ct-stats" id="ct-stats-grid">
+      <div class="stat-card danger"><div class="s-icon">🚨</div><div class="s-num" id="s-emergency">0</div><div class="s-label">Emergencies</div></div>
+      <div class="stat-card warning"><div class="s-icon">⏳</div><div class="s-num" id="s-pending">0</div><div class="s-label">Pending</div></div>
+      <div class="stat-card primary"><div class="s-icon">✅</div><div class="s-num" id="s-accepted">0</div><div class="s-label">Accepted</div></div>
+      <div class="stat-card success"><div class="s-icon">🏁</div><div class="s-num" id="s-completed">0</div><div class="s-label">Completed</div></div>
+    </div>
+
+    <div class="notification-panel">
+      <div class="section-title" style="margin-bottom:10px">🔔 Live Notifications <div class="live-indicator" style="margin-left:auto"><div class="live-dot"></div>Socket.io</div></div>
+      <div id="notif-list">
+        <div class="notif-item"><div class="notif-dot"></div><div><div class="notif-text">System connected — real-time alerts active</div><div class="notif-time">Just now</div></div></div>
+      </div>
+    </div>
+
+    <div id="emergency-section" style="display:none;margin-bottom:24px">
+      <div class="section-title" style="color:var(--danger)">🚨 Emergency Alerts <span class="badge" id="emergency-count">0</span></div>
+      <div class="request-table" id="emergency-table" style="border:2px solid var(--danger)">
+        <div class="rt-header"><span>Patient</span><span>Request</span><span>Time</span><span>Priority</span><span>Actions</span></div>
+        <div id="emergency-rows"></div>
+      </div>
+    </div>
+
+    <div class="ct-controls">
+      <div class="section-title">📋 Active Requests</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="search-input" style="width:200px" placeholder="🔍 Search patient..." id="search-input" oninput="filterRequests()">
+        <select class="filter-select" id="filter-status" onchange="filterRequests()">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+        </select>
+        <select class="filter-select" id="filter-priority" onchange="filterRequests()">
+          <option value="">All Priority</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="request-table" id="active-req-table">
+      <div class="rt-header"><span>Patient</span><span>Request</span><span>Time</span><span>Priority</span><span>Actions</span></div>
+      <div id="active-req-rows">
+        <div class="empty-state"><span class="emoji">🕊️</span><p>No active requests — all clear!</p></div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:24px">📜 Request History</div>
+    <div class="request-table">
+      <div class="rt-header"><span>Patient</span><span>Request</span><span>Time</span><span>Priority</span><span>Status</span></div>
+      <div id="history-rows">
+        <div class="empty-state"><span class="emoji">📂</span><p>No history yet</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div class="panel" id="panel-admin">
+    <div class="admin-tabs">
+      <div class="admin-tab active" onclick="switchAdminTab('patients',this)">👥 Patients</div>
+      <div class="admin-tab" onclick="switchAdminTab('caretakers',this)">👩‍⚕️ Caretakers</div>
+      <div class="admin-tab" onclick="switchAdminTab('users',this)">🔑 All Users</div>
+      <div class="admin-tab" onclick="switchAdminTab('analytics',this)">📊 Analytics</div>
+      <div class="admin-tab" onclick="switchAdminTab('logs',this)">📋 Activity Logs</div>
+    </div>
+
+    <div id="admin-patients">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div class="section-title">Patient Management</div>
+        <button class="btn-primary" onclick="openAddPatient()">+ Add Patient</button>
+      </div>
+      <div class="table-container">
+        <table class="data-table" id="patients-table">
+          <thead><tr><th>Name</th><th>Age</th><th>Room</th><th>Condition</th><th>Caretaker</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="patients-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-caretakers" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div class="section-title">Caretaker Management</div>
+        <button class="btn-primary" onclick="showToast('Feature coming soon!','warning')">+ Add Caretaker</button>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Patients</th><th>Shift</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="caretakers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-users" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div class="section-title">All Registered Users</div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Room/Shift</th><th>Registered</th><th>Actions</th></tr></thead>
+          <tbody id="all-users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="admin-analytics" style="display:none">
+      <div class="ct-stats" style="margin-bottom:24px">
+        <div class="stat-card primary"><div class="s-icon">👥</div><div class="s-num" id="a-total-patients">0</div><div class="s-label">Total Patients</div></div>
+        <div class="stat-card success"><div class="s-icon">📋</div><div class="s-num" id="a-total-req">0</div><div class="s-label">Total Requests</div></div>
+        <div class="stat-card danger"><div class="s-icon">🚨</div><div class="s-num" id="a-emergencies">0</div><div class="s-label">Emergencies</div></div>
+        <div class="stat-card warning"><div class="s-icon">⚡</div><div class="s-num">2.4m</div><div class="s-label">Avg Response</div></div>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h4>Requests by Type</h4>
+          <div id="req-type-chart"></div>
+        </div>
+        <div class="analytics-card">
+          <h4>Emergency Log</h4>
+          <div id="emergency-log-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="admin-logs" style="display:none">
+      <div class="section-title">Activity Logs</div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PATIENT MODAL -->
+<div class="modal-overlay" id="add-patient-modal">
+  <div class="modal">
+    <h3>Add New Patient</h3>
+    <div class="form-row"><label>Full Name</label><input type="text" id="np-name" placeholder="Patient full name"></div>
+    <div class="form-row"><label>Age</label><input type="number" id="np-age" placeholder="Age" min="1" max="120"></div>
+    <div class="form-row"><label>Room Number</label><input type="text" id="np-room" placeholder="e.g. 101A"></div>
+    <div class="form-row"><label>Condition</label>
+      <select id="np-condition">
+        <option>Elderly Care</option><option>Stroke Recovery</option><option>Paralysis</option>
+        <option>Post-Surgery</option><option>Disability</option><option>Home Care</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Assigned Caretaker</label>
+      <select id="np-caretaker" id="np-caretaker">
+        <option value="—">— None —</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('add-patient-modal')">Cancel</button>
+      <button class="btn-primary" onclick="addPatient()">Add Patient</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let currentRole = 'patient';
+let currentLoggedInUser = null;
+let currentLang = 'en';
+let isDark = false;
+let isListening = false;
+let selectedRole = 'patient';
+
+const LABELS = {
+  en: {
+    water:'Need Water',food:'Need Food',medicine:'Need Medicine',washroom:'Need Washroom',
+    pain:'Feeling Pain',sleep:'Need Sleep Help',family:'Call Family',assist:'Need Assistance',
+    emergency:'EMERGENCY',strip:'My Active Requests',emerg_btn:'EMERGENCY — PRESS FOR IMMEDIATE HELP',
+    voice:'Voice Command',voice_hint:'Say: "water", "medicine", "emergency"'
+  },
+  te: {
+    water:'నీళ్ళు కావాలి',food:'భోజనం కావాలి',medicine:'మందు కావాలి',washroom:'మరుగుదొడ్డి',
+    pain:'నొప్పిగా ఉంది',sleep:'నిద్ర సహాయం',family:'కుటుంబాన్ని పిలువు',assist:'సహాయం కావాలి',
+    emergency:'అత్యవసరం',strip:'నా అభ్యర్థనలు',emerg_btn:'అత్యవసరం — వెంటనే సహాయం',
+    voice:'వాయిస్ కమాండ్',voice_hint:'"నీళ్ళు", "మందు", "అత్యవసరం" అని చెప్పండి'
+  }
+};
+
+const REQ_TYPES = [
+  {id:'water',emoji:'💧',label:'water',sub:'Hydration',cls:'water',priority:'medium'},
+  {id:'food',emoji:'🍲',label:'food',sub:'Meal Request',cls:'food',priority:'medium'},
+  {id:'medicine',emoji:'💊',label:'medicine',sub:'Medication',cls:'medicine',priority:'high'},
+  {id:'washroom',emoji:'🚻',label:'washroom',sub:'Washroom Help',cls:'washroom',priority:'high'},
+  {id:'pain',emoji:'😣',label:'pain',sub:'Pain Alert',cls:'priority-high',priority:'critical'},
+  {id:'sleep',emoji:'🛌',label:'sleep',sub:'Sleep Support',cls:'sleep',priority:'low'},
+  {id:'family',emoji:'📞',label:'family',sub:'Family Contact',cls:'family',priority:'medium'},
+  {id:'assist',emoji:'🆘',label:'assist',sub:'General Help',cls:'assist',priority:'high'},
+];
+
+// ===== LIVE DATA — built from registered users only =====
+// Returns all registered patients as patient records
+function getPatients(){
+  return authGetUsers()
+    .filter(u => u.role === 'patient')
+    .map(u => ({
+      id: u.id,
+      name: u.fullName,
+      age: u.age || '—',
+      room: u.room || '—',
+      condition: u.condition || 'General Care',
+      caretaker: u.assignedCaretaker || '—',
+      status: 'Active',
+      initials: u.fullName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),
+      email: u.email
+    }));
+}
+
+// Returns all registered caretakers as caretaker records
+function getCaretakers(){
+  return authGetUsers()
+    .filter(u => u.role === 'caretaker')
+    .map(u => ({
+      id: u.id,
+      name: u.fullName,
+      patients: getPatients().filter(p => p.caretaker === u.fullName).length,
+      shift: u.shift || 'Not assigned',
+      status: 'On Duty',
+      email: u.email
+    }));
+}
+
+let requests = [];
+let notifications = [];
+let activityLogs = [];
+let currentPatient = null; // set from real logged-in user on initPatient()
+let emergencyActive = false;
+
+// ===== AUTH (localStorage-based real authentication) =====
+
+// ---- helpers ----
+function authGetUsers(){
+  try{ return JSON.parse(localStorage.getItem('ca_users')||'[]'); }catch(e){ return []; }
+}
+function authSaveUsers(users){
+  localStorage.setItem('ca_users', JSON.stringify(users));
+}
+function authGetSession(){
+  try{ return JSON.parse(localStorage.getItem('ca_session')||'null'); }catch(e){ return null; }
+}
+function authSaveSession(user){
+  localStorage.setItem('ca_session', JSON.stringify(user));
+}
+function authClearSession(){
+  localStorage.removeItem('ca_session');
+}
+// simple hash (good enough for localStorage demo; not crypto-grade)
+function authHash(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = Math.imul(31,h)+str.charCodeAt(i)|0; }
+  return h.toString(16);
+}
+
+function switchAuthTab(t){
+  document.querySelectorAll('.auth-tab').forEach(e=>e.classList.remove('active'));
+  document.querySelector(`[onclick="switchAuthTab('${t}')"]`).classList.add('active');
+  document.getElementById('auth-login').style.display = t==='login'?'':'none';
+  document.getElementById('auth-register').style.display = t==='register'?'':'none';
+  // clear errors
+  const le = document.getElementById('login-error');
+  const re = document.getElementById('reg-error');
+  if(le){ le.style.display='none'; le.textContent=''; }
+  if(re){ re.style.display='none'; re.textContent=''; }
+}
+
+function onRegRoleChange(role){
+  document.getElementById('reg-patient-fields').style.display  = role === 'patient'    ? '' : 'none';
+  document.getElementById('reg-caretaker-fields').style.display = role === 'caretaker' ? '' : 'none';
+}
+
+function showAuthError(id, msg){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function doLogin(){
+  const email    = (document.getElementById('login-email').value||'').trim().toLowerCase();
+  const password = (document.getElementById('login-password').value||'');
+  const errEl    = document.getElementById('login-error');
+  if(errEl){ errEl.style.display='none'; }
+
+  if(!email || !password){
+    showAuthError('login-error','Please enter your email and password.');
+    return;
+  }
+
+  const users = authGetUsers();
+  const user  = users.find(u => u.email === email);
+
+  if(!user || user.passwordHash !== authHash(password)){
+    showAuthError('login-error','Invalid email or password.');
+    return;
+  }
+
+  // Successful login
+  authSaveSession(user);
+  currentLoggedInUser = user;
+  currentRole = user.role;
+
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('app').style.flexDirection = 'column';
+  initApp();
+  addLog(user.fullName,'Login',`Logged in as ${user.role}`);
+  showToast(`Welcome back, ${user.fullName}! 👋`,'success');
+}
+
+function doRegister(){
+  const fullName = (document.getElementById('reg-name').value||'').trim();
+  const email    = (document.getElementById('reg-email').value||'').trim().toLowerCase();
+  const role     = (document.getElementById('reg-role').value||'patient');
+  const password = (document.getElementById('reg-password').value||'');
+  const confirm  = (document.getElementById('reg-confirm').value||'');
+  const errEl    = document.getElementById('reg-error');
+  if(errEl){ errEl.style.display='none'; }
+
+  if(!fullName){ showAuthError('reg-error','Please enter your full name.'); return; }
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showAuthError('reg-error','Please enter a valid email address.'); return; }
+  if(password.length < 6){ showAuthError('reg-error','Password must be at least 6 characters.'); return; }
+  if(password !== confirm){ showAuthError('reg-error','Passwords do not match.'); return; }
+
+  // Patient-specific fields
+  if(role === 'patient'){
+    const room = (document.getElementById('reg-room')||{}).value?.trim();
+    const age  = (document.getElementById('reg-age')||{}).value?.trim();
+    if(!room){ showAuthError('reg-error','Patients must enter a room number.'); return; }
+    if(!age)  { showAuthError('reg-error','Patients must enter their age.'); return; }
+  }
+
+  const users = authGetUsers();
+  if(users.find(u => u.email === email)){
+    showAuthError('reg-error','An account with this email already exists.');
+    return;
+  }
+
+  const newUser = {
+    id: Date.now().toString(),
+    fullName,
+    email,
+    role,
+    passwordHash: authHash(password),
+    createdAt: new Date().toISOString()
+  };
+
+  // Save role-specific profile fields
+  if(role === 'patient'){
+    newUser.room      = (document.getElementById('reg-room')||{}).value?.trim() || '—';
+    newUser.age       = parseInt((document.getElementById('reg-age')||{}).value)||0;
+    newUser.condition = (document.getElementById('reg-condition')||{}).value || 'General Care';
+    newUser.assignedCaretaker = (document.getElementById('reg-caretaker-assign')||{}).value?.trim() || '—';
+  }
+  if(role === 'caretaker'){
+    newUser.shift = (document.getElementById('reg-shift')||{}).value || 'Not assigned';
+  }
+
+  users.push(newUser);
+  authSaveUsers(users);
+
+
+  // clear register fields
+  ['reg-name','reg-email','reg-password','reg-confirm','reg-room','reg-age','reg-caretaker-assign'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+
+  showToast(`Account created for ${fullName}! Please login. ✅`,'success');
+  switchAuthTab('login');
+  // pre-fill email for convenience
+  const loginEmail = document.getElementById('login-email');
+  if(loginEmail) loginEmail.value = email;
+}
+
+function logout(){
+  authClearSession();
+  currentLoggedInUser = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  // hide nav user name
+  const navUser = document.getElementById('nav-user-name');
+  if(navUser){ navUser.textContent=''; navUser.style.display='none'; }
+  // clear login fields
+  const le = document.getElementById('login-email');
+  const lp = document.getElementById('login-password');
+  if(le) le.value = '';
+  if(lp) lp.value = '';
+  const errEl = document.getElementById('login-error');
+  if(errEl){ errEl.style.display='none'; }
+}
+
+// ===== INIT =====
+function initApp(){
+  const roles = {patient:'Patient Portal',caretaker:'Caretaker Dashboard',admin:'Admin Panel'};
+  document.getElementById('nav-role-label').textContent = roles[currentRole]||'Portal';
+
+  // Show logged-in user name in navbar
+  const navUser = document.getElementById('nav-user-name');
+  if(navUser && currentLoggedInUser){
+    navUser.textContent = '👤 ' + currentLoggedInUser.fullName;
+    navUser.style.display = 'block';
+  }
+
+  const btns = document.getElementById('nav-panel-btns');
+  btns.innerHTML = '';
+  if(currentRole==='admin'){
+    ['patient','caretaker','admin'].forEach(r=>{
+      const b = document.createElement('div');
+      b.className = `nav-pill${r===currentRole?' active':''}`;
+      b.textContent = {patient:'👤 Patient',caretaker:'👩‍⚕️ Caretaker',admin:'⚙️ Admin'}[r];
+      b.onclick = ()=>switchPanel(r);
+      btns.appendChild(b);
+    });
+  }
+
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`panel-${currentRole}`).classList.add('active');
+
+  if(currentRole==='patient') initPatient();
+  if(currentRole==='caretaker') initCaretaker();
+  if(currentRole==='admin') initAdmin();
+
+  // clock
+  setInterval(()=>{
+    const n = new Date();
+    document.getElementById('ph-time').textContent = n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  },1000);
+
+  // No simulated/demo requests — caretaker sees only real patient requests
+  if(currentRole==='caretaker'){
+    renderCaretakerRequests();
+  }
+}
+
+function switchPanel(r){
+  currentRole = r;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`panel-${r}`).classList.add('active');
+  document.querySelectorAll('.nav-pill').forEach(p=>p.classList.remove('active'));
+  event.target.classList.add('active');
+  if(r==='caretaker') renderCaretakerRequests();
+  if(r==='admin') initAdmin();
+}
+
+// ===== PATIENT =====
+function initPatient(){
+  // Build currentPatient from the real logged-in user record
+  if(currentLoggedInUser && currentLoggedInUser.role === 'patient'){
+    currentPatient = {
+      id:        currentLoggedInUser.id,
+      name:      currentLoggedInUser.fullName,
+      age:       currentLoggedInUser.age || '—',
+      room:      currentLoggedInUser.room || '—',
+      condition: currentLoggedInUser.condition || 'General Care',
+      caretaker: currentLoggedInUser.assignedCaretaker || '—',
+      initials:  currentLoggedInUser.fullName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()
+    };
+  } else {
+    // Fallback: should not happen in normal flow
+    currentPatient = { id:'0', name:'Patient', age:'—', room:'—', condition:'—', caretaker:'—', initials:'P' };
+  }
+  document.getElementById('ph-name').textContent = '🧓 ' + currentPatient.name;
+  document.getElementById('ph-details').textContent = `Room ${currentPatient.room} • Age ${currentPatient.age} • ${currentPatient.condition}`;
+  buildReqButtons();
+}
+
+function buildReqButtons(){
+  const L = LABELS[currentLang];
+  const grid = document.getElementById('req-grid');
+  grid.innerHTML = '';
+  REQ_TYPES.forEach(r=>{
+    const btn = document.createElement('button');
+    btn.className = `req-btn ${r.cls}`;
+    btn.id = `req-${r.id}`;
+    btn.innerHTML = `<span class="emoji">${r.emoji}</span><span class="label">${L[r.id]}</span><span class="sub">${r.sub}</span>`;
+    btn.onclick = ()=>sendRequest(r.id);
+    grid.appendChild(btn);
+  });
+  document.getElementById('emerg-label').textContent = L.emerg_btn;
+  document.getElementById('strip-title').textContent = L.strip;
+  document.getElementById('voice-label').textContent = L.voice;
+  document.getElementById('voice-hint').textContent = L.voice_hint;
+}
+
+function setLang(l,el){
+  currentLang = l;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildReqButtons();
+  updateStripChips();
+}
+
+function sendRequest(type){
+  const btn = document.getElementById(`req-${type}`);
+  if(btn){
+    btn.classList.add('pressed');
+    const ripple = document.createElement('div');
+    ripple.className = 'req-btn-ripple';
+    btn.appendChild(ripple);
+    setTimeout(()=>{
+      btn.classList.remove('pressed');
+      const orig = btn.innerHTML;
+      btn.innerHTML = `<div class="success-check"><div class="check-anim">✓</div><span style="font-size:12px;font-weight:800;color:var(--success)">Sent!</span></div>`;
+      setTimeout(()=>{btn.innerHTML = orig;},2000);
+    },300);
+  }
+
+  const isEmergency = type==='emergency';
+  const t = REQ_TYPES.find(r=>r.id===type)||{id:'emergency',emoji:'🚨',label:'Emergency',priority:'critical'};
+  const req = {
+    id: Date.now(),
+    patientId:   currentPatient.id,
+    patientName: currentPatient.name,
+    room:        currentPatient.room,
+    type: type,
+    emoji: t.emoji||'🚨',
+    label: LABELS['en'][type]||'Emergency',
+    priority: t.priority||'critical',
+    timestamp: new Date(),
+    status: 'pending'
+  };
+  requests.unshift(req);
+
+  addNotification(`${req.emoji} ${req.patientName} (${req.room}): ${req.label}`, isEmergency?'danger':'info');
+  addLog(req.patientName,'Request Sent',`${req.label} — Priority: ${req.priority}`);
+  updateAnalytics();
+
+  if(isEmergency){
+    triggerEmergency(req);
+  } else {
+    showToast(`${req.emoji} Request sent: ${req.label}`,'success');
+  }
+  updateStripChips();
+}
+
+function updateStripChips(){
+  const myReqs = requests.filter(r=>r.patientId===currentPatient.id&&r.status!=='completed');
+  const strip = document.getElementById('active-reqs-strip');
+  const chips = document.getElementById('strip-chips');
+  if(myReqs.length===0){strip.style.display='none';return;}
+  strip.style.display='';
+  chips.innerHTML = myReqs.map(r=>`<span class="req-chip ${r.status}">${r.emoji} ${r.label} <span style="opacity:0.7;font-size:10px">${r.status}</span></span>`).join('');
+}
+
+// ===== VOICE =====
+function toggleVoice(){
+  isListening = !isListening;
+  const btn = document.getElementById('voice-btn');
+  btn.classList.toggle('listening',isListening);
+  document.getElementById('voice-label').textContent = isListening ? '🔴 Listening...' : LABELS[currentLang].voice;
+  if(isListening){
+    showToast('🎙️ Voice command active — speak now','success');
+    if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+      const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+      const recog = new SR();
+      recog.lang = currentLang==='te'?'te-IN':'en-IN';
+      recog.onresult = e=>{
+        const said = e.results[0][0].transcript.toLowerCase();
+        const map = {water:['water','neeḷḷu','water please'],food:['food','bhojnam','eat'],medicine:['medicine','mandu','tablet'],emergency:['emergency','help','urgent'],pain:['pain','noppe','hurt'],washroom:['washroom','toilet','bathroom'],family:['family','call'],assist:['assist','assistance','help me'],sleep:['sleep','rest']};
+        for(const [key,words] of Object.entries(map)){
+          if(words.some(w=>said.includes(w))){sendRequest(key);break;}
+        }
+        stopListening();
+      };
+      recog.onerror = ()=>stopListening();
+      recog.onend = ()=>stopListening();
+      recog.start();
+    } else {
+      setTimeout(()=>{
+        stopListening();
+        showToast('Voice not supported — simulating "water" command','warning');
+        setTimeout(()=>sendRequest('water'),500);
+      },2000);
+    }
+  }
+}
+
+function stopListening(){
+  isListening = false;
+  const btn = document.getElementById('voice-btn');
+  if(btn){btn.classList.remove('listening');document.getElementById('voice-label').textContent=LABELS[currentLang].voice;}
+}
+
+// ===== EMERGENCY =====
+function triggerEmergency(req){
+  emergencyActive = true;
+  document.getElementById('emergency-overlay').classList.add('active');
+  document.getElementById('emergency-patient-name').textContent = `🚨 ${req.patientName} (Room ${req.room}) needs immediate help!`;
+  document.getElementById('emergency-time').textContent = `Alert time: ${req.timestamp.toLocaleTimeString()}`;
+  playAlarm();
+  renderCaretakerRequests();
+}
+
+function dismissEmergency(){
+  emergencyActive = false;
+  document.getElementById('emergency-overlay').classList.remove('active');
+  stopAlarm();
+  showToast('Emergency acknowledged by caretaker','success');
+  addLog('Caretaker','Emergency Acknowledged',`Alert dismissed at ${new Date().toLocaleTimeString()}`);
+}
+
+let alarmInterval = null;
+function playAlarm(){
+  if(!window.AudioContext && !window.webkitAudioContext) return;
+  const AC = window.AudioContext||window.webkitAudioContext;
+  let ctx;
+  function beep(){
+    try{
+      if(!ctx||ctx.state==='closed') ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'square';
+      gain.gain.setValueAtTime(0.3,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.4);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime+0.4);
+    }catch(e){}
+  }
+  beep();
+  alarmInterval = setInterval(beep,600);
+}
+function stopAlarm(){if(alarmInterval){clearInterval(alarmInterval);alarmInterval=null;}}
+
+// ===== CARETAKER =====
+function initCaretaker(){renderCaretakerRequests();}
+
+function simulateIncoming(name,room,type,priority){
+  const t = REQ_TYPES.find(r=>r.id===type)||{emoji:'❓',label:type};
+  const req = {
+    id: Date.now()+Math.random(),
+    patientName: name, room, type,
+    emoji: t.emoji, label: LABELS.en[type]||type,
+    priority, timestamp: new Date(), status:'pending',
+    patientId: getPatients().find(p=>p.room===room)?.id||0
+  };
+  requests.unshift(req);
+  addNotification(`${req.emoji} ${name} (${room}): ${req.label} — ${priority.toUpperCase()}`,priority==='critical'?'danger':'info');
+  addLog(name,'Request Incoming',`${req.label} — Priority: ${priority}`);
+  updateAnalytics();
+  renderCaretakerRequests();
+  if(priority==='critical') showToast(`🚨 CRITICAL: ${name} — ${req.label}`,'danger');
+  else if(priority==='high') showToast(`⚠️ HIGH: ${name} — ${req.label}`,'warning');
+  else showToast(`📋 New: ${name} — ${req.label}`);
+}
+
+function renderCaretakerRequests(){
+  updateStats();
+  const search = (document.getElementById('search-input')||{}).value?.toLowerCase()||'';
+  const fStatus = (document.getElementById('filter-status')||{}).value||'';
+  const fPriority = (document.getElementById('filter-priority')||{}).value||'';
+
+  let active = requests.filter(r=>r.status!=='completed'&&r.type!=='emergency');
+  let emergency = requests.filter(r=>r.type==='emergency');
+  let history = requests.filter(r=>r.status==='completed');
+
+  if(search) active = active.filter(r=>r.patientName.toLowerCase().includes(search)||r.label.toLowerCase().includes(search));
+  if(fStatus) active = active.filter(r=>r.status===fStatus);
+  if(fPriority) active = active.filter(r=>r.priority===fPriority);
+
+  const eSection = document.getElementById('emergency-section');
+  if(emergency.length>0){
+    eSection.style.display='';
+    document.getElementById('emergency-count').textContent = emergency.length;
+    document.getElementById('emergency-rows').innerHTML = emergency.map(r=>rowHTML(r,true)).join('');
+  } else eSection.style.display='none';
+
+  const activeEl = document.getElementById('active-req-rows');
+  activeEl.innerHTML = active.length ? active.map(r=>rowHTML(r)).join('') : '<div class="empty-state"><span class="emoji">🕊️</span><p>No active requests — all clear!</p></div>';
+
+  const histEl = document.getElementById('history-rows');
+  histEl.innerHTML = history.length ? history.map(r=>histRowHTML(r)).join('') : '<div class="empty-state"><span class="emoji">📂</span><p>No history yet</p></div>';
+
+  updateAnalytics();
+}
+
+function rowHTML(r,isEmerg=false){
+  const initials = r.patientName.split(' ').map(w=>w[0]).join('').slice(0,2);
+  const timeStr = timeAgo(r.timestamp);
+  return `<div class="rt-row${isEmerg?' emergency-row':''}">
+    <div class="patient-cell">
+      <div class="patient-avatar${isEmerg?' danger':''}">${initials}</div>
+      <div><div class="patient-name">${r.patientName}</div><div class="patient-room">Room ${r.room}</div></div>
+    </div>
+    <div class="request-type">${r.emoji} ${r.label}</div>
+    <div style="font-size:13px;color:var(--text2)">${timeStr}</div>
+    <div><span class="priority-badge ${r.priority}">${r.priority}</span></div>
+    <div class="action-btns">
+      ${r.status==='pending'?`<button class="btn-action btn-accept" onclick="acceptReq(${r.id})">Accept</button>`:'<span class="status-badge accepted"><span class="status-dot"></span>Accepted</span>'}
+      <button class="btn-action btn-complete" onclick="completeReq(${r.id})">Done</button>
+    </div>
+  </div>`;
+}
+
+function histRowHTML(r){
+  const initials = r.patientName.split(' ').map(w=>w[0]).join('').slice(0,2);
+  return `<div class="rt-row">
+    <div class="patient-cell">
+      <div class="patient-avatar">${initials}</div>
+      <div><div class="patient-name">${r.patientName}</div><div class="patient-room">Room ${r.room}</div></div>
+    </div>
+    <div class="request-type">${r.emoji||'📋'} ${r.label}</div>
+    <div style="font-size:13px;color:var(--text2)">${timeAgo(r.timestamp)}</div>
+    <div><span class="priority-badge ${r.priority}">${r.priority}</span></div>
+    <div><span class="status-badge completed"><span class="status-dot"></span>Completed</span></div>
+  </div>`;
+}
+
+function acceptReq(id){
+  const r = requests.find(x=>x.id===id);
+  if(r){
+    r.status='accepted';
+    addLog('Caretaker','Request Accepted',`${r.patientName}: ${r.label}`);
+    addNotification(`✅ ${r.patientName}'s request accepted`,'info');
+    renderCaretakerRequests();
+    updateStripChips();
+    showToast(`✅ Accepted: ${r.patientName} — ${r.label}`,'success');
+  }
+}
+
+function completeReq(id){
+  const r = requests.find(x=>x.id===id);
+  if(r){
+    r.status='completed';
+    addLog('Caretaker','Request Completed',`${r.patientName}: ${r.label}`);
+    addNotification(`🏁 ${r.patientName}'s request completed`,'info');
+    renderCaretakerRequests();
+    updateStripChips();
+    showToast(`🏁 Completed: ${r.patientName} — ${r.label}`,'success');
+  }
+}
+
+function filterRequests(){renderCaretakerRequests();}
+
+function updateStats(){
+  const em = requests.filter(r=>r.type==='emergency').length;
+  const pe = requests.filter(r=>r.status==='pending'&&r.type!=='emergency').length;
+  const ac = requests.filter(r=>r.status==='accepted').length;
+  const co = requests.filter(r=>r.status==='completed').length;
+  const s = id=>document.getElementById(id);
+  if(s('s-emergency')) s('s-emergency').textContent=em;
+  if(s('s-pending')) s('s-pending').textContent=pe;
+  if(s('s-accepted')) s('s-accepted').textContent=ac;
+  if(s('s-completed')) s('s-completed').textContent=co;
+}
+
+// ===== NOTIFICATIONS =====
+function addNotification(msg,type='info'){
+  const n = {msg,type,time:new Date()};
+  notifications.unshift(n);
+  const list = document.getElementById('notif-list');
+  if(!list) return;
+  const el = document.createElement('div');
+  el.className = 'notif-item';
+  el.innerHTML = `<div class="notif-dot ${type==='danger'?'danger':''}"></div><div><div class="notif-text">${msg}</div><div class="notif-time">${n.time.toLocaleTimeString()}</div></div>`;
+  list.insertBefore(el,list.firstChild);
+  if(list.children.length>20) list.removeChild(list.lastChild);
+}
+
+// ===== ADMIN =====
+function initAdmin(){
+  renderPatientsTable();
+  renderCaretakersTable();
+  renderAllUsersTable();
+  renderAnalytics();
+  renderLogs();
+}
+
+function renderAllUsersTable(){
+  const tbody = document.getElementById('all-users-tbody');
+  if(!tbody) return;
+  const users = authGetUsers();
+  if(users.length === 0){
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state" style="padding:24px;text-align:center">No registered users yet.</td></tr>';
+    return;
+  }
+  const roleIcon = {patient:'👤',caretaker:'👩‍⚕️',admin:'⚙️'};
+  tbody.innerHTML = users.map(u=>`<tr>
+    <td><strong>${u.fullName}</strong></td>
+    <td style="font-size:13px;color:var(--text2)">${u.email}</td>
+    <td><span class="priority-badge medium">${roleIcon[u.role]||''} ${u.role}</span></td>
+    <td style="font-size:13px">${u.role==='patient'?'Room '+u.room : u.role==='caretaker'?u.shift||'—':'—'}</td>
+    <td style="font-size:12px;color:var(--text2)">${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
+    <td><button class="btn-sm btn-delete" onclick="deleteAnyUser('${u.id}')">Remove</button></td>
+  </tr>`).join('');
+}
+
+function deleteAnyUser(id){
+  const users = authGetUsers();
+  const idx = users.findIndex(u => u.id === id);
+  if(idx > -1){
+    const name = users[idx].fullName;
+    users.splice(idx, 1);
+    authSaveUsers(users);
+    renderAllUsersTable();
+    renderPatientsTable();
+    renderCaretakersTable();
+    renderAnalytics();
+    addLog('Admin','User Removed', name);
+    showToast(`User ${name} removed`,'warning');
+  }
+}
+
+function switchAdminTab(tab,el){
+  ['patients','caretakers','users','analytics','logs'].forEach(t=>{
+    const el2 = document.getElementById(`admin-${t}`);
+    if(el2) el2.style.display = t===tab?'':'none';
+  });
+  document.querySelectorAll('.admin-tab').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  if(tab==='analytics') renderAnalytics();
+  if(tab==='logs') renderLogs();
+  if(tab==='users') renderAllUsersTable();
+}
+
+function renderPatientsTable(){
+  const tbody = document.getElementById('patients-tbody');
+  if(!tbody) return;
+  const patients = getPatients();
+  if(patients.length === 0){
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-state" style="padding:24px;text-align:center">No registered patients yet. Patients must register an account to appear here.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = patients.map(p=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px"><div class="patient-avatar" style="width:30px;height:30px;font-size:12px;border-radius:7px">${p.initials}</div><span>${p.name}</span></div></td>
+    <td>${p.age}</td><td>${p.room}</td>
+    <td><span class="priority-badge medium">${p.condition}</span></td>
+    <td>${p.caretaker}</td>
+    <td><span class="status-badge accepted"><span class="status-dot"></span>${p.status}</span></td>
+    <td><button class="btn-sm btn-delete" onclick="deletePatientUser('${p.id}')">Remove</button></td>
+  </tr>`).join('');
+}
+
+function renderCaretakersTable(){
+  const tbody = document.getElementById('caretakers-tbody');
+  if(!tbody) return;
+  const caretakers = getCaretakers();
+  if(caretakers.length === 0){
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state" style="padding:24px;text-align:center">No registered caretakers yet. Caretakers must register an account to appear here.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = caretakers.map(c=>`<tr>
+    <td>${c.name}</td><td>${c.patients}</td><td>${c.shift}</td>
+    <td><span class="status-badge ${c.status==='On Duty'?'accepted':'pending'}"><span class="status-dot"></span>${c.status}</span></td>
+    <td><button class="btn-sm btn-delete" onclick="deleteCaretakerUser('${c.id}')">Remove</button></td>
+  </tr>`).join('');
+}
+
+function renderAnalytics(){
+  const total = requests.length;
+  const em = requests.filter(r=>r.type==='emergency').length;
+  const atEl = document.getElementById('a-total-patients');
+  const arEl = document.getElementById('a-total-req');
+  const aeEl = document.getElementById('a-emergencies');
+  if(atEl) atEl.textContent = getPatients().length;
+  if(arEl) arEl.textContent = total;
+  if(aeEl) aeEl.textContent = em;
+
+  const types = {};
+  requests.forEach(r=>{const t=r.type||'other';types[t]=(types[t]||0)+1;});
+  const maxV = Math.max(...Object.values(types),1);
+  const colorMap={water:'#3b82f6',food:'#f59e0b',medicine:'#8b5cf6',washroom:'#06b6d4',pain:'#dc2626',sleep:'#6366f1',family:'#ec4899',assist:'#f97316',emergency:'#dc2626'};
+  const chart = document.getElementById('req-type-chart');
+  if(chart){
+    if(Object.keys(types).length===0){chart.innerHTML='<div class="empty-state"><span class="emoji">📊</span><p>No data yet</p></div>';return;}
+    chart.innerHTML = Object.entries(types).map(([k,v])=>`<div class="bar-row">
+      <div class="bar-label">${LABELS.en[k]||k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxV*100).toFixed(0)}%;background:${colorMap[k]||'#64748b'}"></div></div>
+      <div class="bar-count">${v}</div>
+    </div>`).join('');
+  }
+
+  const logList = document.getElementById('emergency-log-list');
+  if(logList){
+    const emReqs = requests.filter(r=>r.type==='emergency');
+    logList.innerHTML = emReqs.length ? emReqs.map(r=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <span style="color:var(--danger)">🚨</span>
+      <div><div style="font-weight:700;color:var(--text)">${r.patientName}</div><div style="color:var(--text2);font-size:11px">${r.timestamp.toLocaleString()}</div></div>
+    </div>`).join('') : '<div class="empty-state" style="padding:20px"><span class="emoji" style="font-size:28px">✅</span><p>No emergencies recorded</p></div>';
+  }
+}
+
+function renderLogs(){
+  const tbody = document.getElementById('logs-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = activityLogs.slice(0,30).map(l=>`<tr>
+    <td style="font-size:12px;color:var(--text2)">${l.time.toLocaleTimeString()}</td>
+    <td><strong>${l.user}</strong></td>
+    <td>${l.action}</td>
+    <td style="font-size:13px;color:var(--text2)">${l.details}</td>
+  </tr>`).join('') || '<tr><td colspan="4" class="empty-state" style="padding:20px">No activity logged yet</td></tr>';
+}
+
+function addLog(user,action,details){
+  activityLogs.unshift({user,action,details,time:new Date()});
+}
+
+function updateAnalytics(){
+  if(document.getElementById('panel-admin').classList.contains('active')){
+    renderAnalytics();
+  }
+}
+
+function openAddPatient(){
+  // Populate caretaker dropdown from real registered caretakers
+  const sel = document.getElementById('np-caretaker');
+  if(sel){
+    const caretakers = getCaretakers();
+    sel.innerHTML = '<option value="—">— None —</option>' +
+      caretakers.map(c=>`<option value="${c.name}">${c.name}</option>`).join('');
+  }
+  document.getElementById('add-patient-modal').classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// Delete a patient user account from localStorage
+function deletePatientUser(id){
+  const users = authGetUsers();
+  const idx = users.findIndex(u => u.id === id);
+  if(idx > -1){
+    const name = users[idx].fullName;
+    users.splice(idx, 1);
+    authSaveUsers(users);
+    renderPatientsTable();
+    addLog('Admin','Patient Removed', name);
+    showToast(`Patient ${name} removed`,'warning');
+  }
+}
+
+// Delete a caretaker user account from localStorage
+function deleteCaretakerUser(id){
+  const users = authGetUsers();
+  const idx = users.findIndex(u => u.id === id);
+  if(idx > -1){
+    const name = users[idx].fullName;
+    users.splice(idx, 1);
+    authSaveUsers(users);
+    renderCaretakersTable();
+    addLog('Admin','Caretaker Removed', name);
+    showToast(`Caretaker ${name} removed`,'warning');
+  }
+}
+
+// Legacy addPatient — still available from the Admin modal for manually adding patients
+function addPatient(){
+  const name = document.getElementById('np-name').value.trim();
+  const age = parseInt(document.getElementById('np-age').value)||70;
+  const room = document.getElementById('np-room').value.trim();
+  const condition = document.getElementById('np-condition').value;
+  const caretaker = document.getElementById('np-caretaker').value;
+  if(!name||!room){showToast('Please fill name and room number','danger');return;}
+
+  const users = authGetUsers();
+  const tempEmail = name.toLowerCase().replace(/\s+/g,'.')+'.'+ Date.now() + '@admin-added.local';
+  const newUser = {
+    id: Date.now().toString(),
+    fullName: name,
+    email: tempEmail,
+    role: 'patient',
+    age, room, condition,
+    assignedCaretaker: caretaker,
+    passwordHash: authHash('changeme'),
+    createdAt: new Date().toISOString(),
+    adminAdded: true
+  };
+  users.push(newUser);
+  authSaveUsers(users);
+  closeModal('add-patient-modal');
+  renderPatientsTable();
+  addLog('Admin','Patient Added',`${name} — Room ${room}`);
+  showToast(`Patient ${name} added successfully`,'success');
+}
+
+// ===== UTILS =====
+function timeAgo(date){
+  const diff = (new Date()-date)/1000;
+  if(diff<60) return 'Just now';
+  if(diff<3600) return `${Math.floor(diff/60)}m ago`;
+  return `${Math.floor(diff/3600)}h ago`;
+}
+
+function showToast(msg,type=''){
+  const container = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${msg}</span>`;
+  container.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+function toggleDark(){
+  isDark = !isDark;
+  document.body.classList.toggle('dark',isDark);
+}
+
+// ===== BOOTSTRAP =====
+(function(){
+  addLog('System','App Started','CareAlert v2.0 initialized');
+
+  // Restore session if exists
+  const session = authGetSession();
+  if(session && session.id && session.role && session.fullName){
+    // Verify user still exists in localStorage (not deleted)
+    const users = authGetUsers();
+    const stillExists = users.find(u => u.id === session.id);
+    if(stillExists){
+      currentLoggedInUser = session;
+      currentRole = session.role;
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('app').style.flexDirection = 'column';
+      // show nav user name immediately
+      const navUser = document.getElementById('nav-user-name');
+      if(navUser){ navUser.textContent = '👤 '+session.fullName; navUser.style.display='block'; }
+      initApp();
+      addLog(session.fullName,'Session Restored',`Auto-logged in as ${session.role}`);
+    } else {
+      // User no longer exists, clear stale session
+      authClearSession();
+    }
+  }
+})();
+</script>
+</body>
+</html>
